@@ -1,0 +1,52 @@
+# Secrets & local environment
+.env
+.env.*
+*.key
+*.pem
+
+# Python / Jupyter caches
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Raw videos, datasets, patches, checkpoints, and heavy artifacts
+00_RAW_REFERENCES/
+00_SOURCE_VIDEO/
+01_CLIPS_CANDIDATE/
+02_CLIPS_APPROVED/clips/
+03_FRAMES/
+04_TRIPLETS/
+05_PATCHES_384/
+05_PATCHES_576_V2/
+05_PATCHES_V3_NOBG/
+06_CHECKPOINTS/
+07_EVALUATION/
+07_EVAL_RESULTS/
+08_VISUAL_COMPARISON/
+09_FIGURES/
+09_WORK_WF30/
+10_TEST_INPUT/
+11_TEST_OUTPUT/
+12_UPLOAD_KE_GOOGLE_DRIVE/
+.sakuga_work/
+.dvc/
+mlruns/
+
+# Local private notes & documents
+*.pdf
+
+# Large binary media / model / archive extensions
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.pt
+*.pth
+*.ckpt
+*.pkl
+*.npz
+*.npy
+*.tar
+*.zip
+*.7z

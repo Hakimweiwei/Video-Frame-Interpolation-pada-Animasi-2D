@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VFI Action Clip Studio - Precision Cutter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #0b0f19; color: #f8fafc; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #1e293b; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+        input, select { background-color: #1e293b; border: 1px solid #334155; color: #f8fafc; }
+        input:focus, select:focus { outline: none; border-color: #6366f1; }
+        button:focus { outline: none !important; }
+        .timeline-track { user-select: none; -webkit-user-select: none; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden select-none bg-slate-950 text-slate-100">
+
+    <!-- Top Header -->
+    <header class="bg-slate-900 border-b border-slate-800 px-5 py-2.5 flex items-center justify-between shrink-0 shadow-md z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+                <i class="fa-solid fa-scissors"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm leading-tight tracking-wide flex items-center gap-2">
+                    VFI Action Clip Studio
+                    <span class="badge bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 text-[10px]">Precision Cutter</span>
+                </h1>
+                <p class="text-[11px] text-slate-400">Pemotong klip lossless sakuga untuk dataset skripsi</p>
+            </div>
+        </div>
+
+        <!-- Shortcuts Banner -->
+        <div class="hidden lg:flex items-center gap-2.5 text-[11px] text-slate-300 bg-slate-950 px-3.5 py-1.5 rounded-lg border border-slate-800">
+            <span class="text-slate-400 font-semibold mr-1"><i class="fa-regular fa-keyboard text-indigo-400 mr-1"></i> Shortcuts:</span>
+            <span><kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-emerald-400 font-bold">Q</kbd> IN</span>
+            <span><kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-rose-400 font-bold">E</kbd> OUT</span>
+            <span><kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-indigo-300 font-bold">Space</kbd> Play/Pause</span>
+            <span><kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-amber-300 font-bold">A</kbd>/<kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-amber-300 font-bold">D</kbd> ±5s</span>
+            <span><kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-sky-300 font-bold">A/D + Num 0</kbd> ±1 Frame</span>
+            <span><kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-purple-300 font-bold">Enter</kbd> +Antrean</span>
+        </div>
+
+        <button onclick="openFolder(outputDirInput.value)" class="px-3.5 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg flex items-center gap-2 transition shadow-sm">
+            <i class="fa-regular fa-folder-open text-indigo-400"></i> Buka Folder Output
+        </button>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex overflow-hidden">
+
+        <!-- Left Column: Video Player, Timeline Scrubber & Marker Controls -->
+        <div class="flex-1 flex flex-col p-3.5 overflow-y-auto custom-scrollbar border-r border-slate-800 space-y-3">
+            
+            <!-- Folder & File Selector -->
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <label class="text-xs font-semibold text-slate-300 w-16 shrink-0">Folder:</label>
+                    <input id="sourceFolderInput" type="text" class="flex-1 px-3 py-1.5 rounded-lg text-xs font-mono" value="./00_SOURCE_VIDEO">
+                    <button onclick="scanCurrentFolder()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg transition shrink-0 flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-arrows-rotate"></i> Muat File
+                    </button>
+                    <button onclick="setSourceFolder('./00_SOURCE_VIDEO')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-[11px] rounded text-slate-300">Drive D</button>
+                    <button onclick="setSourceFolder('./00_SOURCE_VIDEO')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-[11px] rounded text-slate-300">Drive E</button>
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <label class="text-xs font-semibold text-slate-300 w-16 shrink-0">Pilih File:</label>
+                    <select id="videoSelect" onchange="onVideoSelectChange()" class="flex-1 px-3 py-1.5 rounded-lg text-xs font-mono truncate">
+                        <option value="">-- Tekan 'Muat File' --</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Video Player Display (Object Contain, 100% Utuh, No Cropping!) -->
+            <div class="w-full bg-black rounded-xl overflow-hidden flex items-center justify-center relative border border-slate-800 shadow-2xl group shrink-0" style="min-height: 280px; max-height: 48vh;">
+                <video id="player" class="w-full h-auto max-h-[48vh] object-contain block mx-auto cursor-pointer" playsinline preload="auto">
+                    Browser Anda tidak mendukung HTML5 video.
+                </video>
+
+                <!-- Center Play/Pause Overlay Icon -->
+                <div id="centerPlayOverlay" onclick="togglePlay()" class="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition cursor-pointer">
+                    <div class="w-16 h-16 rounded-full bg-indigo-600/90 text-white flex items-center justify-center shadow-2xl hover:scale-110 transition">
+                        <i id="centerPlayIcon" class="fa-solid fa-play text-2xl ml-1"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Full Interactive Timeline & Mouse Control Deck -->
+            <div class="bg-slate-900 border border-slate-800 px-4 py-3 rounded-xl space-y-2.5 shrink-0">
+                
+                <!-- Timeline Header: Timecode Info & Instructions -->
+                <div class="flex items-center justify-between text-xs pb-1 border-b border-slate-800">
+                    <div class="flex items-center gap-3">
+                        <span class="font-mono text-indigo-400 font-bold text-base" id="currentTimeDisplay">00:00:00.000</span>
+                        <span class="text-slate-600">/</span>
+                        <span class="font-mono text-slate-400 text-xs" id="durationDisplay">00:00:00.000</span>
+                        <span class="badge bg-slate-800 text-slate-400 ml-1 text-[10px]" id="fpsBadge">24 fps</span>
+                    </div>
+
+                    <!-- Mouse Navigation Help Note -->
+                    <div class="hidden sm:flex items-center gap-2 text-[10px] text-slate-400">
+                        <span><i class="fa-solid fa-mouse-pointer text-indigo-400"></i> Klik bar: Seek</span>
+                        <span>•</span>
+                        <span><kbd class="px-1 bg-slate-800 rounded text-slate-300">Shift</kbd>+Klik: Set IN</span>
+                        <span>•</span>
+                        <span>Klik-Kanan: Set OUT</span>
+                    </div>
+                </div>
+
+                <!-- Visual Interactive Timeline Track -->
+                <div class="relative w-full py-1" id="timelineWrapper">
+                    <!-- Tooltip floating time -->
+                    <div id="timelineTooltip" class="absolute -top-7 hidden bg-slate-950 border border-slate-700 text-indigo-300 font-mono text-[10px] px-2 py-0.5 rounded shadow pointer-events-none transform -translate-x-1/2 z-30">
+                        00:00:00.000
+                    </div>
+
+                    <div id="timelineTrack" class="timeline-track relative w-full h-9 bg-slate-950 rounded-lg overflow-hidden border border-slate-700 cursor-pointer shadow-inner">
+                        <!-- Buffered Bar -->
+                        <div id="timelineBuffer" class="absolute top-0 bottom-0 left-0 bg-slate-800/80 w-0 pointer-events-none"></div>
+
+                        <!-- Marked Region (between IN and OUT) -->
+                        <div id="timelineMarkedRegion" class="absolute top-0 bottom-0 bg-indigo-500/40 border-l-2 border-r-2 border-indigo-400 z-10 pointer-events-none" style="left: 0%; width: 0%;">
+                            <span class="absolute top-1 left-2 text-[10px] font-mono text-indigo-200 font-bold" id="timelineRegionText"></span>
+                        </div>
+
+                        <!-- Progress Bar (played) -->
+                        <div id="timelineProgress" class="absolute top-0 bottom-0 left-0 bg-indigo-600/50 w-0 pointer-events-none"></div>
+
+                        <!-- Marker IN Pin (Draggable & Clickable) -->
+                        <div id="markerInPin" class="absolute top-0 bottom-0 w-1 bg-emerald-400 z-20 hidden" title="Titik Awal (IN)">
+                            <div class="w-3.5 h-3.5 bg-emerald-400 text-slate-950 flex items-center justify-center font-bold text-[8px] rounded-sm -ml-[5px] -mt-1 shadow-md">IN</div>
+                        </div>
+
+                        <!-- Marker OUT Pin (Draggable & Clickable) -->
+                        <div id="markerOutPin" class="absolute top-0 bottom-0 w-1 bg-rose-400 z-20 hidden" title="Titik Akhir (OUT)">
+                            <div class="w-3.5 h-3.5 bg-rose-400 text-slate-950 flex items-center justify-center font-bold text-[8px] rounded-sm -ml-[5px] -mt-1 shadow-md">OUT</div>
+                        </div>
+
+                        <!-- Playhead Scrubber Line -->
+                        <div id="timelinePlayhead" class="absolute top-0 bottom-0 w-0.5 bg-amber-400 z-30 pointer-events-none" style="left: 0%;">
+                            <div class="w-4 h-4 bg-amber-400 rounded-full -ml-[7px] -mt-1 shadow-lg border-2 border-slate-900"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Complete Control Deck: Buttons for Mouse Navigation & Markers -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                    
+                    <!-- Left: Play/Pause, Step Frames & Seek Buttons -->
+                    <div class="flex items-center gap-1.5">
+                        
+                        <!-- Primary Play/Pause Button -->
+                        <button onclick="togglePlay()" id="playPauseBtn" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 flex items-center gap-2 text-white font-bold shadow-lg shadow-indigo-600/30 transition">
+                            <i id="playBtnIcon" class="fa-solid fa-play"></i>
+                            <span id="playBtnText">Play</span>
+                        </button>
+
+                        <div class="h-6 w-px bg-slate-800 mx-1"></div>
+
+                        <!-- 1 Frame Backward Button -->
+                        <button onclick="stepFrame(-1)" title="Mundur 1 Frame (Key: a + Num 0)" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-[11px] flex items-center gap-1 border border-slate-700 transition">
+                            <i class="fa-solid fa-backward-step text-sky-400"></i> -1f
+                        </button>
+
+                        <!-- 5 Seconds Backward Button -->
+                        <button onclick="seekRelative(-5)" title="Mundur 5 Detik (Key: a)" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-[11px] border border-slate-700 transition">
+                            -5s
+                        </button>
+
+                        <!-- 5 Seconds Forward Button -->
+                        <button onclick="seekRelative(5)" title="Maju 5 Detik (Key: d)" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-[11px] border border-slate-700 transition">
+                            +5s
+                        </button>
+
+                        <!-- 1 Frame Forward Button -->
+                        <button onclick="stepFrame(1)" title="Maju 1 Frame (Key: d + Num 0)" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-[11px] flex items-center gap-1 border border-slate-700 transition">
+                            +1f <i class="fa-solid fa-forward-step text-sky-400"></i>
+                        </button>
+
+                        <select id="playbackRateSelect" onchange="player.playbackRate = parseFloat(this.value)" class="h-8 px-2 rounded-lg text-xs bg-slate-800 border border-slate-700 ml-1">
+                            <option value="0.25">0.25x</option>
+                            <option value="0.5">0.5x</option>
+                            <option value="1.0" selected>1.0x</option>
+                            <option value="1.5">1.5x</option>
+                            <option value="2.0">2.0x</option>
+                        </select>
+                    </div>
+
+                    <!-- Right: Mouse Clickable IN & OUT Marker Buttons -->
+                    <div class="flex items-center gap-2">
+                        <button onclick="setMarkerIn()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-md transition">
+                            <i class="fa-solid fa-arrow-right-to-bracket"></i> Tandai Titik Awal [Q]
+                        </button>
+
+                        <button onclick="setMarkerOut()" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-md transition">
+                            <i class="fa-solid fa-arrow-right-from-bracket"></i> Tandai Titik Akhir [E]
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- In / Out Time Inputs & Add to Queue Panel -->
+            <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl flex flex-col md:flex-row items-center justify-between gap-3 shrink-0">
+                
+                <div class="flex items-center gap-3 w-full md:w-auto">
+                    <!-- Start Point Box -->
+                    <div class="flex-1 md:w-44">
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-[11px] text-slate-400 font-semibold uppercase">Titik Awal (IN)</label>
+                            <span class="text-[10px] text-emerald-400 font-mono font-bold">Key: Q</span>
+                        </div>
+                        <input id="startInput" type="text" class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg border border-slate-700" value="00:00:00.000">
+                    </div>
+
+                    <span class="text-slate-600 font-bold text-lg mt-5">➔</span>
+
+                    <!-- End Point Box -->
+                    <div class="flex-1 md:w-44">
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-[11px] text-slate-400 font-semibold uppercase">Titik Akhir (OUT)</label>
+                            <span class="text-[10px] text-rose-400 font-mono font-bold">Key: E</span>
+                        </div>
+                        <input id="endInput" type="text" class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg border border-slate-700" value="00:00:05.000">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between md:justify-end gap-3 w-full md:w-auto">
+                    <div class="text-right">
+                        <div class="text-[11px] text-slate-400">Durasi Terpilih:</div>
+                        <div id="segmentDurationDisplay" class="font-mono text-sm font-bold text-amber-400">5.00 detik</div>
+                    </div>
+
+                    <button onclick="previewCurrentSegment()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-play text-indigo-400"></i> Preview Segmen
+                    </button>
+
+                    <button onclick="addCurrentSegmentToQueue()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center gap-2 transition shrink-0">
+                        <i class="fa-solid fa-plus"></i> Tambah ke Antrean (Enter)
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Right Column: Queue & Batch Output Config -->
+        <div class="w-full md:w-[440px] bg-slate-900 flex flex-col shrink-0 border-l border-slate-800 shadow-xl">
+            
+            <!-- Output Destination Settings -->
+            <div class="p-3.5 border-b border-slate-800 space-y-2.5 bg-slate-900/80">
+                <h2 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-folder-tree text-indigo-400"></i> Pengaturan Output Klip
+                </h2>
+
+                <div>
+                    <label class="text-[11px] text-slate-400 block mb-1">Folder Tujuan Ekspor:</label>
+                    <input id="outputDirInput" type="text" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono border border-slate-700" value="./01_CLIPS_CANDIDATE/Sample/Clips">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-[11px] text-slate-400 block mb-1">Pola Penamaan:</label>
+                        <select id="namingPatternSelect" onchange="renderQueue()" class="w-full px-2 py-1.5 rounded-lg text-xs border border-slate-700">
+                            <option value="clip_seq">{nama_asli}_clip_{001}</option>
+                            <option value="part_seq">{nama_asli}_part_{01}</option>
+                            <option value="time_range">{nama_asli}_{start}_{end}</option>
+                            <option value="custom_suffix">{nama_asli}_{custom}</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-[11px] text-slate-400 block mb-1">Mode Potong:</label>
+                        <select id="cutModeSelect" class="w-full px-2 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 border border-slate-700">
+                            <option value="encode">Lossless (IN masuk, OUT eksklusif)</option>
+                            <option value="copy">⚡ Stream-Copy (Instan, geser ke keyframe)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="customSuffixBox" class="hidden">
+                    <label class="text-[11px] text-slate-400 block mb-1">Imbuhan Khusus:</label>
+                    <input id="customSuffixInput" oninput="renderQueue()" type="text" class="w-full px-2.5 py-1 rounded text-xs border border-slate-700" value="sakuga_cut">
+                </div>
+            </div>
+
+            <!-- Segments Queue Header -->
+            <div class="px-4 py-2 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="font-bold text-xs text-slate-200">Daftar Antrean Segmen</span>
+                    <span class="badge bg-indigo-500/20 text-indigo-300" id="queueCountBadge">0 segmen</span>
+                </div>
+                
+                <button onclick="clearQueue()" class="text-slate-400 hover:text-rose-400 text-xs transition" title="Hapus semua segmen dalam antrean">
+                    <i class="fa-regular fa-trash-can"></i> Bersihkan
+                </button>
+            </div>
+
+            <!-- Segments Queue List Container -->
+            <div id="queueListContainer" class="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
+                <div class="h-full flex flex-col items-center justify-center text-center text-slate-500 p-6">
+                    <i class="fa-regular fa-file-video text-3xl mb-2 text-slate-600"></i>
+                    <p class="text-xs">Belum ada segmen yang ditambahkan.</p>
+                    <p class="text-[11px] text-slate-600 mt-1">Tandai [Q] dan [E] pada timeline, lalu tekan Enter.</p>
+                </div>
+            </div>
+
+            <!-- Bottom Action Footer -->
+            <div class="p-3.5 bg-slate-950 border-t border-slate-800 space-y-2">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-0.5">
+                    <span>Total Durasi Potongan:</span>
+                    <span id="totalQueueDurationDisplay" class="font-bold text-slate-200 font-mono">0.00 detik</span>
+                </div>
+
+                <button id="processBatchBtn" onclick="processBatchCutting()" class="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold rounded-xl text-xs shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-bolt"></i> Potong Semua Segmen Sekaligus
+                </button>
+
+                <div id="progressStatus" class="hidden text-center text-xs font-mono text-indigo-400 py-1">
+                    <i class="fa-solid fa-spinner fa-spin mr-1"></i> Sedang memproses pemotongan dengan FFmpeg...
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        const player = document.getElementById('player');
+        const sourceFolderInput = document.getElementById('sourceFolderInput');
+        const videoSelect = document.getElementById('videoSelect');
+        const startInput = document.getElementById('startInput');
+        const endInput = document.getElementById('endInput');
+        const outputDirInput = document.getElementById('outputDirInput');
+        const namingPatternSelect = document.getElementById('namingPatternSelect');
+        const customSuffixBox = document.getElementById('customSuffixBox');
+        const customSuffixInput = document.getElementById('customSuffixInput');
+        const cutModeSelect = document.getElementById('cutModeSelect');
+        const queueListContainer = document.getElementById('queueListContainer');
+        const queueCountBadge = document.getElementById('queueCountBadge');
+        const totalQueueDurationDisplay = document.getElementById('totalQueueDurationDisplay');
+        const segmentDurationDisplay = document.getElementById('segmentDurationDisplay');
+        const processBatchBtn = document.getElementById('processBatchBtn');
+        const progressStatus = document.getElementById('progressStatus');
+        const currentTimeDisplay = document.getElementById('currentTimeDisplay');
+        const durationDisplay = document.getElementById('durationDisplay');
+        const fpsBadge = document.getElementById('fpsBadge');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const playBtnIcon = document.getElementById('playBtnIcon');
+        const playBtnText = document.getElementById('playBtnText');
+        const centerPlayOverlay = document.getElementById('centerPlayOverlay');
+        const centerPlayIcon = document.getElementById('centerPlayIcon');
+
+        // Timeline elements
+        const timelineWrapper = document.getElementById('timelineWrapper');
+        const timelineTrack = document.getElementById('timelineTrack');
+        const timelineProgress = document.getElementById('timelineProgress');
+        const timelineBuffer = document.getElementById('timelineBuffer');
+        const timelinePlayhead = document.getElementById('timelinePlayhead');
+        const timelineMarkedRegion = document.getElementById('timelineMarkedRegion');
+        const timelineRegionText = document.getElementById('timelineRegionText');
+        const markerInPin = document.getElementById('markerInPin');
+        const markerOutPin = document.getElementById('markerOutPin');
+        const timelineTooltip = document.getElementById('timelineTooltip');
+
+        let currentVideoMeta = { fps: 23.976, duration: 0, stem: "" };
+        let segmentsQueue = [];
+        let previewInterval = null;
+        let isTimelineDragging = false;
+        
+        // Active pressed keys set
+        const pressedKeys = new Set();
+
+        function formatTime(seconds) {
+            const sec = Math.max(0, seconds || 0);
+            const hrs = Math.floor(sec / 3600);
+            const mins = Math.floor((sec % 3600) / 60);
+            const secs = Math.floor(sec % 60);
+            const ms = Math.floor((sec % 1) * 1000);
+            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+        }
+
+        function parseTime(timeStr) {
+            const parts = timeStr.trim().split(':');
+            if (parts.length === 3) {
+                return (parseFloat(parts[0]) * 3600) + (parseFloat(parts[1]) * 60) + parseFloat(parts[2]);
+            } else if (parts.length === 2) {
+                return (parseFloat(parts[0]) * 60) + parseFloat(parts[1]);
+            }
+            return parseFloat(timeStr) || 0;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            scanCurrentFolder();
+
+            // Prevent button focus retaining click to ensure Space works reliably
+            document.addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (btn) btn.blur();
+            });
+
+            // Keyboard Shortcuts Engine
+            window.addEventListener('keydown', (e) => {
+                pressedKeys.add(e.code);
+                pressedKeys.add(e.key.toLowerCase());
+
+                if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+                const isNum0 = pressedKeys.has('Numpad0') || pressedKeys.has('Digit0') || pressedKeys.has('0');
+
+                // Space: Play/Pause (flawless, no bug)
+                if (e.code === 'Space' || e.key === ' ') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    togglePlay();
+                    return;
+                }
+
+                // Q: Set Marker IN
+                if (e.key === 'q' || e.key === 'Q') {
+                    e.preventDefault();
+                    setMarkerIn();
+                    return;
+                }
+
+                // E: Set Marker OUT
+                if (e.key === 'e' || e.key === 'E') {
+                    e.preventDefault();
+                    setMarkerOut();
+                    return;
+                }
+
+                // A: Backward (1 frame if Num 0 held, else 5 sec)
+                if (e.key === 'a' || e.key === 'A') {
+                    e.preventDefault();
+                    if (isNum0) {
+                        stepFrame(-1);
+                    } else {
+                        seekRelative(-5);
+                    }
+                    return;
+                }
+
+                // D: Forward (1 frame if Num 0 held, else 5 sec)
+                if (e.key === 'd' || e.key === 'D') {
+                    e.preventDefault();
+                    if (isNum0) {
+                        stepFrame(1);
+                    } else {
+                        seekRelative(5);
+                    }
+                    return;
+                }
+
+                // If user holds 'a' or 'd' and then presses Num 0
+                if (e.code === 'Numpad0' || e.code === 'Digit0' || e.key === '0') {
+                    if (pressedKeys.has('a')) {
+                        e.preventDefault();
+                        stepFrame(-1);
+                        return;
+                    } else if (pressedKeys.has('d')) {
+                        e.preventDefault();
+                        stepFrame(1);
+                        return;
+                    }
+                }
+
+                // Enter: Add to queue
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addCurrentSegmentToQueue();
+                    return;
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                pressedKeys.delete(e.code);
+                pressedKeys.delete(e.key.toLowerCase());
+            });
+
+            // Player playback state listeners
+            player.addEventListener('timeupdate', () => {
+                const ct = player.currentTime;
+                currentTimeDisplay.textContent = formatTime(ct);
+                updateTimelinePlayhead(ct);
+            });
+
+            player.addEventListener('progress', updateTimelineBuffer);
+
+            player.addEventListener('play', () => {
+                playBtnIcon.className = 'fa-solid fa-pause';
+                playBtnText.textContent = 'Pause';
+                centerPlayIcon.className = 'fa-solid fa-pause';
+                centerPlayOverlay.classList.add('opacity-0');
+            });
+
+            player.addEventListener('pause', () => {
+                playBtnIcon.className = 'fa-solid fa-play';
+                playBtnText.textContent = 'Play';
+                centerPlayIcon.className = 'fa-solid fa-play';
+                centerPlayOverlay.classList.remove('opacity-0');
+            });
+
+            // Timeline click, contextmenu & drag listeners
+            timelineTrack.addEventListener('mousedown', (e) => {
+                if (e.button === 0) { // Left Click
+                    if (e.shiftKey) {
+                        // Shift + Click -> Directly set IN at this clicked time
+                        const sec = getTimeFromMouse(e);
+                        player.currentTime = sec;
+                        setMarkerIn();
+                    } else {
+                        isTimelineDragging = true;
+                        seekFromTimeline(e);
+                    }
+                }
+            });
+
+            // Right Click on timeline bar -> Directly set OUT at this clicked time
+            timelineTrack.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                const sec = getTimeFromMouse(e);
+                player.currentTime = sec;
+                setMarkerOut();
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (isTimelineDragging) {
+                    seekFromTimeline(e);
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                isTimelineDragging = false;
+            });
+
+            timelineTrack.addEventListener('mousemove', (e) => {
+                const rect = timelineTrack.getBoundingClientRect();
+                const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                const dur = player.duration || currentVideoMeta.duration || 1;
+                const hoverSec = pos * dur;
+
+                timelineTooltip.style.left = `${e.clientX - rect.left}px`;
+                timelineTooltip.textContent = formatTime(hoverSec);
+                timelineTooltip.classList.remove('hidden');
+            });
+
+            timelineTrack.addEventListener('mouseleave', () => {
+                if (!isTimelineDragging) {
+                    timelineTooltip.classList.add('hidden');
+                }
+            });
+
+            [startInput, endInput].forEach(inp => {
+                inp.addEventListener('input', () => {
+                    updateSegmentDurationDisplay();
+                    updateTimelineMarkers();
+                });
+            });
+
+            namingPatternSelect.addEventListener('change', () => {
+                if (namingPatternSelect.value === 'custom_suffix') {
+                    customSuffixBox.classList.remove('hidden');
+                } else {
+                    customSuffixBox.classList.add('hidden');
+                }
+            });
+        });
+
+        function togglePlay() {
+            if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+                document.activeElement.blur();
+            }
+            if (player.paused) {
+                player.play();
+            } else {
+                player.pause();
+            }
+        }
+
+        function seekRelative(delta) {
+            const dur = player.duration || currentVideoMeta.duration || 0;
+            player.currentTime = Math.max(0, Math.min(dur, player.currentTime + delta));
+        }
+
+        function stepFrame(stepCount) {
+            player.pause();
+            const fps = currentVideoMeta.fps > 0 ? currentVideoMeta.fps : 23.976;
+            const frameTime = 1 / fps;
+            const dur = player.duration || currentVideoMeta.duration || 0;
+            player.currentTime = Math.max(0, Math.min(dur, player.currentTime + (stepCount * frameTime)));
+        }
+
+        function setMarkerIn() {
+            startInput.value = formatTime(player.currentTime);
+            updateSegmentDurationDisplay();
+            updateTimelineMarkers();
+        }
+
+        function setMarkerOut() {
+            endInput.value = formatTime(player.currentTime);
+            updateSegmentDurationDisplay();
+            updateTimelineMarkers();
+        }
+
+        function updateSegmentDurationDisplay() {
+            const s = parseTime(startInput.value);
+            const e = parseTime(endInput.value);
+            const dur = Math.max(0, e - s);
+            segmentDurationDisplay.textContent = `${dur.toFixed(2)} detik`;
+        }
+
+        function updateTimelinePlayhead(ct) {
+            const dur = player.duration || currentVideoMeta.duration || 1;
+            const pct = (ct / dur) * 100;
+            timelinePlayhead.style.left = `${pct}%`;
+            timelineProgress.style.width = `${pct}%`;
+        }
+
+        function updateTimelineBuffer() {
+            const dur = player.duration || currentVideoMeta.duration || 1;
+            if (player.buffered.length > 0) {
+                const bufferedEnd = player.buffered.end(player.buffered.length - 1);
+                timelineBuffer.style.width = `${(bufferedEnd / dur) * 100}%`;
+            }
+        }
+
+        function updateTimelineMarkers() {
+            const dur = player.duration || currentVideoMeta.duration || 1;
+            const s = parseTime(startInput.value);
+            const e = parseTime(endInput.value);
+
+            const sPct = Math.max(0, Math.min(100, (s / dur) * 100));
+            const ePct = Math.max(0, Math.min(100, (e / dur) * 100));
+
+            markerInPin.style.left = `${sPct}%`;
+            markerInPin.classList.remove('hidden');
+
+            markerOutPin.style.left = `${ePct}%`;
+            markerOutPin.classList.remove('hidden');
+
+            if (e > s) {
+                timelineMarkedRegion.style.left = `${sPct}%`;
+                timelineMarkedRegion.style.width = `${ePct - sPct}%`;
+                timelineRegionText.textContent = `${(e - s).toFixed(1)}s`;
+            } else {
+                timelineMarkedRegion.style.width = '0%';
+                timelineRegionText.textContent = '';
+            }
+        }
+
+        function getTimeFromMouse(e) {
+            const rect = timelineTrack.getBoundingClientRect();
+            const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const dur = player.duration || currentVideoMeta.duration || 1;
+            return pos * dur;
+        }
+
+        function seekFromTimeline(e) {
+            player.currentTime = getTimeFromMouse(e);
+        }
+
+        function previewCurrentSegment() {
+            const s = parseTime(startInput.value);
+            const e = parseTime(endInput.value);
+            if (e <= s) return alert('Titik akhir (OUT) harus lebih besar dari titik awal (IN)!');
+
+            player.currentTime = s;
+            player.play();
+
+            if (previewInterval) clearInterval(previewInterval);
+            previewInterval = setInterval(() => {
+                if (player.currentTime >= e) {
+                    player.pause();
+                    clearInterval(previewInterval);
+                }
+            }, 50);
+        }
+
+        function setSourceFolder(folderPath) {
+            sourceFolderInput.value = folderPath;
+            scanCurrentFolder();
+        }
+
+        async function scanCurrentFolder() {
+            const folder = sourceFolderInput.value.trim();
+            if (!folder) return;
+            
+            try {
+                const res = await fetch(`/api/scan_folder?folder_path=${encodeURIComponent(folder)}`);
+                const data = await res.json();
+                
+                videoSelect.innerHTML = '';
+                if (data.files && data.files.length > 0) {
+                    data.files.forEach(f => {
+                        const opt = document.createElement('option');
+                        opt.value = f.full_path;
+                        opt.textContent = `[${f.size_mb} MB] ${f.relative_path}`;
+                        videoSelect.appendChild(opt);
+                    });
+                    onVideoSelectChange();
+                } else {
+                    const opt = document.createElement('option');
+                    opt.textContent = '-- Tidak ditemukan file video di folder ini --';
+                    videoSelect.appendChild(opt);
+                }
+            } catch (err) {
+                alert('Gagal memindai folder: ' + err);
+            }
+        }
+
+        async function onVideoSelectChange() {
+            const fullPath = videoSelect.value;
+            if (!fullPath) return;
+
+            try {
+                const res = await fetch(`/api/video_info?path=${encodeURIComponent(fullPath)}`);
+                const info = await res.json();
+                
+                currentVideoMeta = {
+                    fps: info.metadata.fps || 23.976,
+                    duration: info.metadata.duration || 0,
+                    stem: info.stem || ""
+                };
+
+                fpsBadge.textContent = `${currentVideoMeta.fps} fps`;
+                durationDisplay.textContent = formatTime(currentVideoMeta.duration);
+                outputDirInput.value = info.suggested_out;
+
+                player.src = `/stream?path=${encodeURIComponent(fullPath)}`;
+                player.load();
+
+                startInput.value = "00:00:00.000";
+                endInput.value = formatTime(Math.min(10, currentVideoMeta.duration));
+                updateSegmentDurationDisplay();
+                setTimeout(updateTimelineMarkers, 200);
+
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function generateSegmentName(idx, startSec, endSec) {
+            const stem = currentVideoMeta.stem || "clip";
+            const pattern = namingPatternSelect.value;
+
+            if (pattern === 'clip_seq') {
+                return `${stem}_clip_${String(idx).padStart(3, '0')}.mp4`;
+            } else if (pattern === 'part_seq') {
+                return `${stem}_part_${String(idx).padStart(2, '0')}.mp4`;
+            } else if (pattern === 'time_range') {
+                const sStr = Math.floor(startSec);
+                const eStr = Math.floor(endSec);
+                return `${stem}_t${sStr}s_${eStr}s.mp4`;
+            } else if (pattern === 'custom_suffix') {
+                const suff = customSuffixInput.value.trim() || 'cut';
+                return `${stem}_${suff}_${String(idx).padStart(2, '0')}.mp4`;
+            }
+            return `${stem}_clip_${String(idx).padStart(3, '0')}.mp4`;
+        }
+
+        function addCurrentSegmentToQueue() {
+            const s = parseTime(startInput.value);
+            const e = parseTime(endInput.value);
+
+            if (e <= s) {
+                return alert('Titik akhir (OUT) harus lebih besar dari titik awal (IN)!');
+            }
+
+            const nextIdx = segmentsQueue.length + 1;
+            const segName = generateSegmentName(nextIdx, s, e);
+
+            segmentsQueue.push({
+                start_sec: s,
+                end_sec: e,
+                name: segName
+            });
+
+            renderQueue();
+
+            startInput.value = formatTime(e);
+            endInput.value = formatTime(Math.min(player.duration || currentVideoMeta.duration, e + 5));
+            updateSegmentDurationDisplay();
+            updateTimelineMarkers();
+        }
+
+        function renderQueue() {
+            queueCountBadge.textContent = `${segmentsQueue.length} segmen`;
+            
+            if (segmentsQueue.length === 0) {
+                queueListContainer.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center text-slate-500 p-6">
+                        <i class="fa-regular fa-file-video text-3xl mb-2 text-slate-600"></i>
+                        <p class="text-xs">Belum ada segmen yang ditambahkan.</p>
+                        <p class="text-[11px] text-slate-600 mt-1">Tandai [Q] dan [E] pada timeline, lalu tekan Enter.</p>
+                    </div>
+                `;
+                totalQueueDurationDisplay.textContent = "0.00 detik";
+                processBatchBtn.disabled = true;
+                return;
+            }
+
+            processBatchBtn.disabled = false;
+            let totalDur = 0;
+            queueListContainer.innerHTML = '';
+
+            segmentsQueue.forEach((seg, i) => {
+                const idx = i + 1;
+                const dur = seg.end_sec - seg.start_sec;
+                totalDur += dur;
+
+                seg.name = generateSegmentName(idx, seg.start_sec, seg.end_sec);
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60 rounded-xl p-2.5 flex flex-col gap-1.5 transition";
+                card.innerHTML = `
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="w-5 h-5 rounded bg-indigo-600/30 text-indigo-400 font-bold flex items-center justify-center text-[10px] border border-indigo-500/20">
+                                #${idx}
+                            </span>
+                            <span class="font-mono text-slate-300 font-semibold text-[11px]">${formatTime(seg.start_sec)} ➔ ${formatTime(seg.end_sec)}</span>
+                        </div>
+                        <span class="badge bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono text-[10px]">${dur.toFixed(2)}s</span>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-700/40 text-[11px]">
+                        <span class="font-mono text-slate-400 truncate max-w-[260px]" title="${seg.name}">
+                            <i class="fa-solid fa-file-video text-indigo-400 mr-1"></i> ${seg.name}
+                        </span>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="playQueuedSegment(${seg.start_sec}, ${seg.end_sec})" class="w-6 h-6 bg-slate-700 hover:bg-indigo-600 text-slate-200 hover:text-white rounded flex items-center justify-center transition" title="Preview segmen ini">
+                                <i class="fa-solid fa-play text-[9px]"></i>
+                            </button>
+                            <button onclick="removeSegment(${i})" class="w-6 h-6 bg-slate-700 hover:bg-rose-600 text-slate-200 hover:text-white rounded flex items-center justify-center transition" title="Hapus segmen ini">
+                                <i class="fa-solid fa-trash text-[9px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                queueListContainer.appendChild(card);
+            });
+
+            totalQueueDurationDisplay.textContent = `${totalDur.toFixed(2)} detik`;
+        }
+
+        function playQueuedSegment(s, e) {
+            player.currentTime = s;
+            player.play();
+            if (previewInterval) clearInterval(previewInterval);
+            previewInterval = setInterval(() => {
+                if (player.currentTime >= e) {
+                    player.pause();
+                    clearInterval(previewInterval);
+                }
+            }, 50);
+        }
+
+        function removeSegment(idx) {
+            segmentsQueue.splice(idx, 1);
+            renderQueue();
+        }
+
+        function clearQueue() {
+            if (segmentsQueue.length > 0 && confirm('Yakin ingin mengosongkan antrean segmen?')) {
+                segmentsQueue = [];
+                renderQueue();
+            }
+        }
+
+        async function processBatchCutting() {
+            if (segmentsQueue.length === 0) return;
+
+            const fullPath = videoSelect.value;
+            const outputDir = outputDirInput.value.trim();
+            const mode = cutModeSelect.value;
+
+            if (!outputDir) return alert('Mohon tentukan folder tujuan output!');
+
+            processBatchBtn.disabled = true;
+            progressStatus.classList.remove('hidden');
+
+            try {
+                const submitted = [...segmentsQueue];
+                const payload = {
+                    source_path: fullPath,
+                    output_dir: outputDir,
+                    mode: mode,
+                    segments: submitted
+                };
+
+                const res = await fetch('/api/cut_batch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json();
+
+                if (!res.ok || result.status !== 'completed') {
+                    const detail = typeof result.detail === 'string' ? result.detail : JSON.stringify(result);
+                    alert('Terjadi kesalahan saat memotong: ' + detail);
+                    return;
+                }
+
+                const completed = new Set();
+                const details = result.results.map(item => {
+                    if (item.status === 'success') {
+                        completed.add(submitted[item.index - 1]);
+                        return item.actual_name + " (" + item.frame_count + " frame)";
+                    }
+                    return item.name + " gagal: " + item.error;
+                });
+                alert(result.success_count + " dari " + result.total + " klip tersimpan di:\n" +
+                      result.output_dir + "\n\n" + details.join("\n"));
+                segmentsQueue = segmentsQueue.filter(segment => !completed.has(segment));
+                renderQueue();
+            } catch (err) {
+                alert('Gagal memproses batch: ' + err);
+            } finally {
+                processBatchBtn.disabled = false;
+                progressStatus.classList.add('hidden');
+            }
+        }
+
+        async function openFolder(fpath) {
+            if (!fpath) return;
+            try {
+                await fetch('/api/open_folder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ folder_path: fpath })
+                });
+            } catch (e) {
+                alert('Tidak dapat membuka folder: ' + e);
+            }
+        }
+    </script>
+</body>
+</html>
